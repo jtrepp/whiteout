@@ -1,0 +1,8 @@
+# Same project as project.yml, with SkiPlanWatch embedded in SkiPlan.
+# xcodegen generate --spec project-watch.yml
+include:
+  - project.yml
+targets:
+  SkiPlan:
+    dependencies:
+      - target: SkiPlanWatch
