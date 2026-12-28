@@ -37,7 +37,7 @@ final class SkiAppStore: NSObject, ObservableObject {
         }
     }
 
-    private static let syncEnabledKey = "skiplan.miniHealthSyncEnabled"
+    private static let syncEnabledKey = "whiteout.miniHealthSyncEnabled"
     private let locationManager = CLLocationManager()
     private let altimeter = CMAltimeter()
     private let healthStore = HKHealthStore()
@@ -223,7 +223,7 @@ final class SkiAppStore: NSObject, ObservableObject {
     func writeGPXFile(for session: SkiSessionSummary) -> URL? {
         let gpx = GPXCodec.exportGPX(session: session)
         let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-        let url = dir?.appendingPathComponent("skiplan-\(session.id.uuidString.prefix(8)).gpx")
+        let url = dir?.appendingPathComponent("whiteout-\(session.id.uuidString.prefix(8)).gpx")
         if let url {
             try? Data(gpx.utf8).write(to: url)
         }

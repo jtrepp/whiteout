@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SkiPlanWatchApp: App {
+struct WhiteoutWatchApp: App {
     var body: some Scene {
         WindowGroup {
             WatchContentView()

@@ -97,7 +97,7 @@ public enum MorningCheckFeeds {
     public static let nwacURL = URL(string: "https://api.avalanche.org/v2/public/product?type=forecast&center_id=NWAC&zone_id=3024")!
     public static let wsdotPassURL = URL(string: "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoMtPassReports/FeatureServer/0/query?where=PassName%20LIKE%20'%25Stevens%25'&outFields=*&f=json")!
     public static let wsdotCamerasURL = URL(string: "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoCamerasWeather/FeatureServer/0/query?where=CameraTitle%20LIKE%20'%25Stevens%20Pass%25'&outFields=*&f=json")!
-    public static let userAgent = "SkiPlan/1.0"
+    public static let userAgent = "Whiteout/1.0"
 
     public static func snotelURL(endingOn endDate: Date = Date(), daysBack: Int = 4) -> URL {
         let f = DateFormatter()

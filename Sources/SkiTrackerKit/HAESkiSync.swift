@@ -113,7 +113,7 @@ public enum HAESkiSync {
             end: formatDate(session.endedAt, timeZone: timeZone),
             duration: session.duration,
             location: "Outdoor",
-            source: HAESource(name: "SkiPlan", identifier: "com.example.skiplan"),
+            source: HAESource(name: "Whiteout", identifier: "com.example.whiteout"),
             activeEnergyBurned: session.activeCalories.map { HAEQuantity($0, "kcal") },
             distance: HAEQuantity(miles, "mi"),
             distanceDownhillSnowSports: HAEQuantity(miles, "mi"),

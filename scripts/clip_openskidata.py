@@ -27,7 +27,7 @@ def ensure_cached(url: str, dest: Path) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and dest.stat().st_size > 0:
         return dest
-    req = urllib.request.Request(url, headers={"User-Agent": "SkiPlan/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Whiteout/1.0"})
     with urllib.request.urlopen(req, timeout=180) as resp, open(dest, "wb") as out:
         while True:
             chunk = resp.read(1024 * 1024)

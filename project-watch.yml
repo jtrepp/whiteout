@@ -1,8 +1,8 @@
-# Same project as project.yml, with SkiPlanWatch embedded in SkiPlan.
+# Same project as project.yml, with WhiteoutWatch embedded in Whiteout.
 # xcodegen generate --spec project-watch.yml
 include:
   - project.yml
 targets:
-  SkiPlan:
+  Whiteout:
     dependencies:
-      - target: SkiPlanWatch
+      - target: WhiteoutWatch

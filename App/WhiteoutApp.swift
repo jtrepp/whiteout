@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SkiPlanApp: App {
+struct WhiteoutApp: App {
     private enum Tab: String { case track, map, morning, history }
 
     @StateObject private var store: SkiAppStore

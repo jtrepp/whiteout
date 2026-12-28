@@ -1,6 +1,6 @@
-# SkiPlan
+# Whiteout
 
-SkiPlan is a native ski-day tracker for iPhone (iOS 17+) with an optional Apple Watch companion (watchOS 10+). It splits a ski day into lifts, runs, and idle time, labels them against an offline Stevens Pass map, and shows vertical, distance, and speed. It works on an iPhone alone, so an Apple Watch is not required.
+Whiteout is a native ski-day tracker for iPhone (iOS 17+) with an optional Apple Watch companion (watchOS 10+). It splits a ski day into lifts, runs, and idle time, labels them against an offline Stevens Pass map, and shows vertical, distance, and speed. It works on an iPhone alone, so an Apple Watch is not required.
 
 <p align="center">
   <img src="docs/screenshots/track.png" width="22%" alt="Track screen showing vertical, runs, current speed, and top speed">
@@ -18,7 +18,7 @@ The screenshots use in-app demo data.
 - **Offline Stevens Pass map.** 119 runs and 14 lifts clipped from [OpenSkiData](https://openskidata.org/) and drawn in MapKit. The same geometry labels each lift and run.
 - **Morning Check.** Free public feeds: NWS forecast, USDA SNOTEL station 791, NWAC avalanche forecast, and WSDOT Stevens Pass road conditions and cameras.
 - **GPX import and export.** Replay a GPX file, including Slopes and Strava exports, or export a recorded day.
-- **Opt-in workout sync.** Off by default. When enabled, SkiPlan posts a Health Auto Export (HAE) JSON workout to a server you configure. The default endpoint is the placeholder `https://your-server.example.com/v1/workouts`.
+- **Opt-in workout sync.** Off by default. When enabled, Whiteout posts a Health Auto Export (HAE) JSON workout to a server you configure. The default endpoint is the placeholder `https://your-server.example.com/v1/workouts`.
 
 ## Architecture
 
@@ -41,21 +41,21 @@ Requirements: macOS with Xcode 16 or later, and XcodeGen (`brew install xcodegen
 ```bash
 swift test
 xcodegen generate
-xcodebuild -project SkiPlan.xcodeproj -scheme SkiPlan -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
+xcodebuild -project Whiteout.xcodeproj -scheme Whiteout -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build
 ```
 
 To include the Watch app:
 
 ```bash
 xcodegen generate --spec project-watch.yml
-xcodebuild -project SkiPlan.xcodeproj -scheme SkiPlanWatch -destination 'platform=watchOS Simulator,name=Apple Watch Series 12 (46mm)' build
+xcodebuild -project Whiteout.xcodeproj -scheme WhiteoutWatch -destination 'platform=watchOS Simulator,name=Apple Watch Series 12 (46mm)' build
 ```
 
-`DEVELOPMENT_TEAM` is intentionally unset. Simulator builds do not need it. For a device build, set your own team in Xcode, and change the `com.example.skiplan` bundle identifier if you want.
+`DEVELOPMENT_TEAM` is intentionally unset. Simulator builds do not need it. For a device build, set your own team in Xcode, and change the `com.example.whiteout` bundle identifier if you want.
 
 ## Built with
 
-SkiPlan was built with Grok Build, with a UI polish pass by GPT-6.3 Astra.
+Whiteout was built with Grok Build, with a UI polish pass by GPT-6.3 Astra.
 
 ## Data
 

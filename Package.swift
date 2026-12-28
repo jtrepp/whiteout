@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "SkiPlan",
+    name: "Whiteout",
     platforms: [.iOS(.v17), .watchOS(.v10), .macOS(.v15)],
     products: [
         .library(name: "SkiTrackerKit", targets: ["SkiTrackerKit"]),

@@ -18,7 +18,7 @@ public enum GPXCodec {
     public static func exportGPX(session: SkiSessionSummary) -> String {
         var lines: [String] = []
         lines.append(#"<?xml version="1.0" encoding="UTF-8"?>"#)
-        lines.append(#"<gpx version="1.1" creator="SkiPlan" xmlns="http://www.topografix.com/GPX/1/1">"#)
+        lines.append(#"<gpx version="1.1" creator="Whiteout" xmlns="http://www.topografix.com/GPX/1/1">"#)
         lines.append("  <trk>")
         lines.append("    <name>\(escapeXML(session.resortName)) Ski Day</name>")
         lines.append("    <trkseg>")

@@ -124,7 +124,7 @@ private struct GPXExport: Transferable {
         DataRepresentation(exportedContentType: .skiGPX) { export in
             Data(GPXCodec.exportGPX(session: export.day).utf8)
         }
-        .suggestedFileName("SkiPlan.gpx")
+        .suggestedFileName("Whiteout.gpx")
     }
 }
 
@@ -158,7 +158,7 @@ private struct DaySummary: View {
                     Text("Run by run").font(.title3.bold())
                     Spacer()
                     if !store.isDemo {
-                        ShareLink(item: GPXExport(day: session), preview: SharePreview("SkiPlan.gpx")) {
+                        ShareLink(item: GPXExport(day: session), preview: SharePreview("Whiteout.gpx")) {
                             Label("Export GPX", systemImage: "square.and.arrow.up").font(.subheadline.bold())
                         }
                         .frame(minHeight: 44)
