@@ -43,6 +43,21 @@ xcodebuild -project Whiteout.xcodeproj -scheme WhiteoutWatch -destination 'platf
 
 `DEVELOPMENT_TEAM` is intentionally unset. Simulator builds do not need it. For a device build, set your own team in Xcode (or pass `DEVELOPMENT_TEAM` and `PRODUCT_BUNDLE_IDENTIFIER` overrides to `xcodebuild`).
 
+### Device builds without Live Activities
+
+Generate a device project with the iPhone and Watch apps, omitting the WidgetKit
+Live Activity extension when a signing account cannot provision that extension:
+
+```bash
+python3 scripts/generate_device_project.py --without-live-activities --team YOUR_TEAM_ID --bundle-id com.example.whiteout
+xcodebuild -project Whiteout.xcodeproj -scheme Whiteout -destination 'generic/platform=iOS' -allowProvisioningUpdates build
+```
+
+The extension source stays in the repository. Omit --without-live-activities
+to include it in the device project. The default xcodegen generate and
+xcodegen generate --spec project-watch.yml commands continue to include the
+extension, including for simulator builds.
+
 ## Data
 
 Trail and lift geometry comes from OpenStreetMap / OpenSkiMap contributors. Weather comes from Open-Meteo and the US National Weather Service. Live lift status comes from MtnPowder and Liftie. Regional PNW adapters use USDA NRCS SNOTEL, the Northwest Avalanche Center, and WSDOT.

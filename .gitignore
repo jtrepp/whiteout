@@ -6,3 +6,4 @@ build-dd/
 *.xcodeproj/xcuserdata/
 .DS_Store
 *.xcodeproj/
+.project-device-*.yml

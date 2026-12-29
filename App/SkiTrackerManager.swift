@@ -355,7 +355,7 @@ final class SkiAppStore: NSObject, ObservableObject {
     // MARK: - Live Activity (Lock Screen + Dynamic Island)
 
     private func startLiveActivity() {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && !WHITEOUT_NO_LIVE_ACTIVITIES
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let attrs = WhiteoutActivityAttributes(
             resortName: selectedResort.name,
