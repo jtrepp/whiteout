@@ -1,5 +1,64 @@
 import Foundation
 
+public struct OpenMeteoForecast: Codable, Equatable, Sendable {
+    public var currentTempF: Double?
+    public var windSpeedMPH: Double?
+    public var currentSnowfallInches: Double
+    public var weatherCode: Int
+    public var weatherSummary: String
+    public var snowfallNext24hInches: Double
+    public var snowfallNext72hInches: Double
+    public var highTempF: Double?
+    public var lowTempF: Double?
+    public var precipChancePercent: Double?
+    public var freezingLevelFeet: Double?
+    public var fetchedAt: Date
+
+    public init(
+        currentTempF: Double?,
+        windSpeedMPH: Double?,
+        currentSnowfallInches: Double,
+        weatherCode: Int,
+        weatherSummary: String,
+        snowfallNext24hInches: Double,
+        snowfallNext72hInches: Double,
+        highTempF: Double?,
+        lowTempF: Double?,
+        precipChancePercent: Double?,
+        freezingLevelFeet: Double?,
+        fetchedAt: Date
+    ) {
+        self.currentTempF = currentTempF
+        self.windSpeedMPH = windSpeedMPH
+        self.currentSnowfallInches = currentSnowfallInches
+        self.weatherCode = weatherCode
+        self.weatherSummary = weatherSummary
+        self.snowfallNext24hInches = snowfallNext24hInches
+        self.snowfallNext72hInches = snowfallNext72hInches
+        self.highTempF = highTempF
+        self.lowTempF = lowTempF
+        self.precipChancePercent = precipChancePercent
+        self.freezingLevelFeet = freezingLevelFeet
+        self.fetchedAt = fetchedAt
+    }
+
+    public static func describeWMO(_ code: Int) -> String {
+        switch code {
+        case 0: return "Clear Sky"
+        case 1, 2: return "Partly Cloudy"
+        case 3: return "Overcast"
+        case 45, 48: return "Fog / Freezing Fog"
+        case 51, 53, 55, 56, 57: return "Drizzle"
+        case 61, 63, 65, 66, 67: return "Rain"
+        case 71, 73, 75, 77: return "Snowfall"
+        case 80, 81, 82: return "Rain Showers"
+        case 85, 86: return "Snow Showers"
+        case 95, 96, 99: return "Thunderstorm"
+        default: return "Alpine Conditions"
+        }
+    }
+}
+
 public struct NWSForecast: Codable, Equatable, Sendable {
     public var currentTempF: Double?
     public var windSpeedMPH: Double?
@@ -53,16 +112,20 @@ public struct NWACForecast: Codable, Equatable, Sendable {
         AvalancheDangerLevel(rawValue: max(upperDanger.rawValue, max(middleDanger.rawValue, lowerDanger.rawValue))) ?? .unknown
     }
 
-    public static var fallback: NWACForecast {
+    public static func fallback(zoneName: String = "Stevens Pass", webSlug: String = "stevens-pass") -> NWACForecast {
         NWACForecast(
-            zoneName: "Stevens Pass",
+            zoneName: zoneName,
             upperDanger: .unknown,
             middleDanger: .unknown,
             lowerDanger: .unknown,
             bottomLine: "Live NWAC feed unavailable — tap to open nwac.us.",
             publishedAt: nil,
-            webURL: URL(string: "https://nwac.us/forecasts/avalanche/stevens-pass")!
+            webURL: URL(string: "https://nwac.us/forecasts/avalanche/\(webSlug)")!
         )
+    }
+
+    public static var fallback: NWACForecast {
+        fallback(zoneName: "Stevens Pass", webSlug: "stevens-pass")
     }
 }
 
@@ -84,12 +147,43 @@ public struct WSDOTPassReport: Codable, Equatable, Sendable {
 }
 
 public struct MorningCheckSnapshot: Codable, Equatable, Sendable {
+    public var resortID: String
+    public var resortName: String
     public var fetchedAt: Date
+    public var openMeteo: OpenMeteoForecast?
     public var nws: NWSForecast?
     public var snotel: SNOTELReport?
-    public var nwac: NWACForecast
+    public var snotelLabel: String?
+    public var nwac: NWACForecast?
     public var wsdot: WSDOTPassReport?
+    public var wsdotLabel: String?
     public var errors: [String]
+
+    public init(
+        resortID: String = SkiResortCatalog.defaultResortID,
+        resortName: String = "Stevens Pass",
+        fetchedAt: Date,
+        openMeteo: OpenMeteoForecast? = nil,
+        nws: NWSForecast? = nil,
+        snotel: SNOTELReport? = nil,
+        snotelLabel: String? = nil,
+        nwac: NWACForecast? = nil,
+        wsdot: WSDOTPassReport? = nil,
+        wsdotLabel: String? = nil,
+        errors: [String] = []
+    ) {
+        self.resortID = resortID
+        self.resortName = resortName
+        self.fetchedAt = fetchedAt
+        self.openMeteo = openMeteo
+        self.nws = nws
+        self.snotel = snotel
+        self.snotelLabel = snotelLabel
+        self.nwac = nwac
+        self.wsdot = wsdot
+        self.wsdotLabel = wsdotLabel
+        self.errors = errors
+    }
 }
 
 public enum MorningCheckFeeds {
@@ -97,9 +191,19 @@ public enum MorningCheckFeeds {
     public static let nwacURL = URL(string: "https://api.avalanche.org/v2/public/product?type=forecast&center_id=NWAC&zone_id=3024")!
     public static let wsdotPassURL = URL(string: "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoMtPassReports/FeatureServer/0/query?where=PassName%20LIKE%20'%25Stevens%25'&outFields=*&f=json")!
     public static let wsdotCamerasURL = URL(string: "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoCamerasWeather/FeatureServer/0/query?where=CameraTitle%20LIKE%20'%25Stevens%20Pass%25'&outFields=*&f=json")!
-    public static let userAgent = "Whiteout/1.0"
+    public static let userAgent = "Whiteout/1.0 (https://github.com/jtrepp/whiteout)"
 
-    public static func snotelURL(endingOn endDate: Date = Date(), daysBack: Int = 4) -> URL {
+    public static func openMeteoURL(latitude: Double, longitude: Double) -> URL {
+        let lat = String(format: "%.4f", latitude)
+        let lon = String(format: "%.4f", longitude)
+        return URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&current=temperature_2m,wind_speed_10m,snowfall,weather_code&daily=snowfall_sum,temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=freezing_level_height&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=3")!
+    }
+
+    public static func snotelURL(
+        stationTriplet: String = "791:WA:SNTL",
+        endingOn endDate: Date = Date(),
+        daysBack: Int = 4
+    ) -> URL {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.timeZone = TimeZone(identifier: "America/Los_Angeles")
@@ -107,34 +211,175 @@ public enum MorningCheckFeeds {
         let endStr = f.string(from: endDate)
         let beginDate = Calendar.current.date(byAdding: .day, value: -daysBack, to: endDate) ?? endDate
         let beginStr = f.string(from: beginDate)
-        return URL(string: "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=791:WA:SNTL&elements=SNWD,WTEQ,TOBS,PREC&duration=DAILY&beginDate=\(beginStr)&endDate=\(endStr)")!
+        let encoded = stationTriplet.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? stationTriplet
+        return URL(string: "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=\(encoded)&elements=SNWD,WTEQ,TOBS,PREC&duration=DAILY&beginDate=\(beginStr)&endDate=\(endStr)")!
     }
 
-    public static func fetchSnapshot(session: URLSession = .shared, now: Date = Date()) async -> MorningCheckSnapshot {
-        async let nwsResult = fetchNWS(session: session, now: now)
-        async let snotelResult = fetchSNOTEL(session: session, now: now)
-        async let nwacResult = fetchNWAC(session: session)
-        async let wsdotResult = fetchWSDOT(session: session)
-
+    /// Fetches weather + optional regional adapters for any selected resort.
+    public static func fetchSnapshot(
+        for resort: SkiResort = SkiResortCatalog.defaultResort,
+        session: URLSession = .shared,
+        now: Date = Date()
+    ) async -> MorningCheckSnapshot {
         var errors: [String] = []
-        var nws: NWSForecast?
-        do { nws = try await nwsResult } catch { errors.append("NWS: \(error.localizedDescription)") }
 
-        var snotel: SNOTELReport?
-        do { snotel = try await snotelResult } catch { errors.append("SNOTEL: \(error.localizedDescription)") }
+        async let meteoTask: OpenMeteoForecast? = {
+            do {
+                return try await fetchOpenMeteo(latitude: resort.latitude, longitude: resort.longitude, session: session, now: now)
+            } catch {
+                return nil
+            }
+        }()
 
-        let nwac: NWACForecast
-        do {
-            nwac = try await nwacResult
-        } catch {
-            errors.append("NWAC: \(error.localizedDescription)")
-            nwac = .fallback
+        async let nwsTask: NWSForecast? = {
+            guard resort.country == "US" else { return nil }
+            return try? await fetchNWS(latitude: resort.latitude, longitude: resort.longitude, session: session, now: now)
+        }()
+
+        let adapter = resort.regionalAdapter
+
+        async let snotelTask: SNOTELReport? = {
+            guard let triplet = adapter?.snotelStationTriplet else { return nil }
+            return try? await fetchSNOTEL(stationTriplet: triplet, session: session, now: now)
+        }()
+
+        async let nwacTask: NWACForecast? = {
+            guard let zoneID = adapter?.nwacZoneID else { return nil }
+            let zoneName = adapter?.nwacZoneName ?? resort.name
+            let slug = adapter?.nwacWebSlug ?? resort.id
+            do {
+                return try await fetchNWAC(zoneID: zoneID, fallbackZoneName: zoneName, fallbackSlug: slug, session: session)
+            } catch {
+                return NWACForecast.fallback(zoneName: zoneName, webSlug: slug)
+            }
+        }()
+
+        async let wsdotTask: WSDOTPassReport? = {
+            guard let passKeyword = adapter?.wsdotPassKeyword,
+                  let camKeyword = adapter?.wsdotCameraKeyword else { return nil }
+            return try? await fetchWSDOT(passKeyword: passKeyword, cameraKeyword: camKeyword, session: session)
+        }()
+
+        let openMeteo = await meteoTask
+        let nws = await nwsTask
+        let snotel = await snotelTask
+        let nwac = await nwacTask
+        let wsdot = await wsdotTask
+
+        if openMeteo == nil && nws == nil {
+            errors.append("Weather feeds temporarily unavailable.")
         }
 
-        var wsdot: WSDOTPassReport?
-        do { wsdot = try await wsdotResult } catch { errors.append("WSDOT: \(error.localizedDescription)") }
+        return MorningCheckSnapshot(
+            resortID: resort.id,
+            resortName: resort.name,
+            fetchedAt: now,
+            openMeteo: openMeteo,
+            nws: nws,
+            snotel: snotel,
+            snotelLabel: adapter?.snotelStationName,
+            nwac: nwac,
+            wsdot: wsdot,
+            wsdotLabel: adapter?.wsdotLabel,
+            errors: errors
+        )
+    }
 
-        return MorningCheckSnapshot(fetchedAt: now, nws: nws, snotel: snotel, nwac: nwac, wsdot: wsdot, errors: errors)
+    // MARK: - Open-Meteo (Global)
+
+    public static func fetchOpenMeteo(
+        latitude: Double,
+        longitude: Double,
+        session: URLSession = .shared,
+        now: Date = Date()
+    ) async throws -> OpenMeteoForecast {
+        var req = URLRequest(url: openMeteoURL(latitude: latitude, longitude: longitude))
+        req.timeoutInterval = 12
+        req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        let (data, _) = try await session.data(for: req)
+        return try parseOpenMeteo(data: data, now: now)
+    }
+
+    public static func parseOpenMeteo(data: Data, now: Date = Date()) throws -> OpenMeteoForecast {
+        struct Response: Decodable {
+            struct Current: Decodable {
+                let temperature_2m: Double?
+                let wind_speed_10m: Double?
+                let snowfall: Double?
+                let weather_code: Int?
+            }
+            struct Daily: Decodable {
+                let snowfall_sum: [Double?]?
+                let temperature_2m_max: [Double?]?
+                let temperature_2m_min: [Double?]?
+                let precipitation_probability_max: [Double?]?
+            }
+            struct Hourly: Decodable {
+                let freezing_level_height: [Double?]?
+            }
+            let current: Current?
+            let daily: Daily?
+            let hourly: Hourly?
+        }
+
+        let decoded = try JSONDecoder().decode(Response.self, from: data)
+        let code = decoded.current?.weather_code ?? 0
+        let snowSums = (decoded.daily?.snowfall_sum ?? []).compactMap { $0 }
+        let snow24 = snowSums.first ?? 0
+        let snow72 = snowSums.prefix(3).reduce(0, +)
+        let freezingMeters = decoded.hourly?.freezing_level_height?.compactMap { $0 }.first
+        let freezingFeet = freezingMeters.map { $0 * 3.28084 }
+
+        return OpenMeteoForecast(
+            currentTempF: decoded.current?.temperature_2m,
+            windSpeedMPH: decoded.current?.wind_speed_10m,
+            currentSnowfallInches: decoded.current?.snowfall ?? 0,
+            weatherCode: code,
+            weatherSummary: OpenMeteoForecast.describeWMO(code),
+            snowfallNext24hInches: snow24,
+            snowfallNext72hInches: snow72,
+            highTempF: decoded.daily?.temperature_2m_max?.compactMap { $0 }.first,
+            lowTempF: decoded.daily?.temperature_2m_min?.compactMap { $0 }.first,
+            precipChancePercent: decoded.daily?.precipitation_probability_max?.compactMap { $0 }.first,
+            freezingLevelFeet: freezingFeet,
+            fetchedAt: now
+        )
+    }
+
+    // MARK: - NWS (US)
+
+    public static func fetchNWS(
+        latitude: Double,
+        longitude: Double,
+        session: URLSession = .shared,
+        now: Date = Date()
+    ) async throws -> NWSForecast {
+        struct PointsResp: Decodable {
+            struct Props: Decodable {
+                let forecastGridData: String?
+            }
+            let properties: Props
+        }
+        let lat = String(format: "%.4f", latitude)
+        let lon = String(format: "%.4f", longitude)
+        guard let pointsURL = URL(string: "https://api.weather.gov/points/\(lat),\(lon)") else {
+            throw URLError(.badURL)
+        }
+        var pReq = URLRequest(url: pointsURL)
+        pReq.timeoutInterval = 10
+        pReq.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        pReq.setValue("application/geo+json", forHTTPHeaderField: "Accept")
+        let (pData, _) = try await session.data(for: pReq)
+        let points = try JSONDecoder().decode(PointsResp.self, from: pData)
+        guard let gridStr = points.properties.forecastGridData, let gridURL = URL(string: gridStr) else {
+            throw NSError(domain: "MorningCheckFeeds", code: 1, userInfo: [NSLocalizedDescriptionKey: "No NWS grid URL"])
+        }
+        var gReq = URLRequest(url: gridURL)
+        gReq.timeoutInterval = 12
+        gReq.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        gReq.setValue("application/geo+json", forHTTPHeaderField: "Accept")
+        let (gData, _) = try await session.data(for: gReq)
+        return try parseNWS(data: gData, now: now)
     }
 
     public static func fetchNWS(session: URLSession = .shared, now: Date = Date()) async throws -> NWSForecast {
@@ -145,22 +390,49 @@ public enum MorningCheckFeeds {
         return try parseNWS(data: data, now: now)
     }
 
-    public static func fetchSNOTEL(session: URLSession = .shared, now: Date = Date()) async throws -> SNOTELReport {
-        let (data, _) = try await session.data(from: snotelURL(endingOn: now))
+    // MARK: - Regional Adapters (SNOTEL, NWAC, WSDOT)
+
+    public static func fetchSNOTEL(
+        stationTriplet: String = "791:WA:SNTL",
+        session: URLSession = .shared,
+        now: Date = Date()
+    ) async throws -> SNOTELReport {
+        let (data, _) = try await session.data(from: snotelURL(stationTriplet: stationTriplet, endingOn: now))
         return try parseSNOTEL(data: data)
     }
 
-    public static func fetchNWAC(session: URLSession = .shared) async throws -> NWACForecast {
-        var req = URLRequest(url: nwacURL)
+    public static func fetchNWAC(
+        zoneID: Int = 3024,
+        fallbackZoneName: String = "Stevens Pass",
+        fallbackSlug: String = "stevens-pass",
+        session: URLSession = .shared
+    ) async throws -> NWACForecast {
+        guard let url = URL(string: "https://api.avalanche.org/v2/public/product?type=forecast&center_id=NWAC&zone_id=\(zoneID)") else {
+            throw URLError(.badURL)
+        }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 12
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         let (data, _) = try await session.data(for: req)
-        return try parseNWAC(data: data)
+        return try parseNWAC(data: data, fallbackZoneName: fallbackZoneName, fallbackSlug: fallbackSlug)
     }
 
-    public static func fetchWSDOT(session: URLSession = .shared) async throws -> WSDOTPassReport {
-        async let passData = session.data(from: wsdotPassURL).0
-        async let camData = session.data(from: wsdotCamerasURL).0
-        return try parseWSDOT(passData: await passData, cameraData: await camData)
+    public static func fetchWSDOT(
+        passKeyword: String = "Stevens",
+        cameraKeyword: String = "Stevens Pass",
+        session: URLSession = .shared
+    ) async throws -> WSDOTPassReport {
+        let passWhere = "PassName LIKE '%\(passKeyword)%'"
+            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let camWhere = "CameraTitle LIKE '%\(cameraKeyword)%'"
+            .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        guard let passURL = URL(string: "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoMtPassReports/FeatureServer/0/query?where=\(passWhere)&outFields=*&f=json"),
+              let camURL = URL(string: "https://data.wsdot.wa.gov/arcgis/rest/services/TravelInformation/TravelInfoCamerasWeather/FeatureServer/0/query?where=\(camWhere)&outFields=*&f=json") else {
+            throw URLError(.badURL)
+        }
+        async let passData = session.data(from: passURL).0
+        async let camData = session.data(from: camURL).0
+        return try parseWSDOT(passData: await passData, cameraData: await camData, cameraKeyword: cameraKeyword)
     }
 
     public static func parseNWS(data: Data, now: Date = Date()) throws -> NWSForecast {
@@ -303,7 +575,11 @@ public enum MorningCheckFeeds {
         )
     }
 
-    public static func parseNWAC(data: Data) throws -> NWACForecast {
+    public static func parseNWAC(
+        data: Data,
+        fallbackZoneName: String = "Stevens Pass",
+        fallbackSlug: String = "stevens-pass"
+    ) throws -> NWACForecast {
         struct NWACResponse: Decodable {
             struct Danger: Decodable {
                 let lower: Int?
@@ -324,11 +600,11 @@ public enum MorningCheckFeeds {
         let decoded = try JSONDecoder().decode(NWACResponse.self, from: data)
         let current = decoded.danger?.first(where: { $0.valid_day == "current" }) ?? decoded.danger?.first
         let zone = decoded.forecast_zone?.first
-        let url = zone?.url.flatMap(URL.init(string:)) ?? URL(string: "https://nwac.us/forecasts/avalanche/stevens-pass")!
+        let url = zone?.url.flatMap(URL.init(string:)) ?? URL(string: "https://nwac.us/forecasts/avalanche/\(fallbackSlug)")!
         let cleanBottom = stripHTML(decoded.bottom_line ?? "")
 
         return NWACForecast(
-            zoneName: zone?.name ?? "Stevens Pass",
+            zoneName: zone?.name ?? fallbackZoneName,
             upperDanger: AvalancheDangerLevel(rawValue: current?.upper ?? 0) ?? .unknown,
             middleDanger: AvalancheDangerLevel(rawValue: current?.middle ?? 0) ?? .unknown,
             lowerDanger: AvalancheDangerLevel(rawValue: current?.lower ?? 0) ?? .unknown,
@@ -346,7 +622,11 @@ public enum MorningCheckFeeds {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    public static func parseWSDOT(passData: Data, cameraData: Data) throws -> WSDOTPassReport {
+    public static func parseWSDOT(
+        passData: Data,
+        cameraData: Data,
+        cameraKeyword: String = "Stevens Pass"
+    ) throws -> WSDOTPassReport {
         struct PassResp: Decodable {
             struct Feature: Decodable {
                 struct Attrs: Decodable {
@@ -376,20 +656,20 @@ public enum MorningCheckFeeds {
 
         let pass = try JSONDecoder().decode(PassResp.self, from: passData)
         guard let attr = pass.features.first?.attributes else {
-            throw NSError(domain: "MorningCheckFeeds", code: 3, userInfo: [NSLocalizedDescriptionKey: "No Stevens Pass WSDOT record"])
+            throw NSError(domain: "MorningCheckFeeds", code: 3, userInfo: [NSLocalizedDescriptionKey: "No WSDOT pass record"])
         }
 
         let camsDecoded = try? JSONDecoder().decode(CamResp.self, from: cameraData)
         let cameras: [WSDOTCamera] = (camsDecoded?.features ?? []).compactMap { f in
             guard let title = f.attributes.CameraTitle,
-                  title.localizedCaseInsensitiveContains("Stevens Pass"),
+                  title.localizedCaseInsensitiveContains(cameraKeyword),
                   let urlStr = f.attributes.ImageURL,
                   let url = URL(string: urlStr) else { return nil }
             return WSDOTCamera(id: f.attributes.OBJECTID, title: title, imageURL: url, direction: f.attributes.CompassDirection)
         }
 
         return WSDOTPassReport(
-            passName: attr.PassName ?? "Stevens Pass US 2",
+            passName: attr.PassName ?? cameraKeyword,
             elevationFeet: attr.Elevation ?? 4061,
             weather: (attr.Weather ?? "Unknown").trimmingCharacters(in: .whitespacesAndNewlines),
             roadCondition: (attr.RoadCondition ?? "Unknown").trimmingCharacters(in: .whitespacesAndNewlines),
