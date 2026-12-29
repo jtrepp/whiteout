@@ -3,111 +3,223 @@ import SwiftUI
 
 struct MorningCheckView: View {
     @EnvironmentObject var store: SkiAppStore
+    @State private var showingResortPicker = false
+    @State private var showingLiftSheet = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
+                    resortBanner
                     if let snapshot = store.morningCheck {
-                        HStack {
-                            Label("Stevens Pass", systemImage: "mountain.2.fill").font(.headline)
-                            Spacer()
-                            if store.isLoadingMorningCheck { ProgressView().controlSize(.small) }
-                            if store.isDemo {
-                                Text("Demo conditions").font(.caption.bold())
-                            } else {
-                                Text(snapshot.fetchedAt, style: .time).font(.subheadline).foregroundStyle(.secondary)
-                            }
+                        weatherHero(snapshot)
+                        if let lifts = store.liftStatuses, !lifts.lifts.isEmpty {
+                            liftSummaryCard(lifts)
                         }
-                        snow(snapshot)
-                        avalanche(snapshot.nwac)
-                        road(snapshot.wsdot)
-                        cameras(snapshot.wsdot?.cameras ?? []).id(snapshot.fetchedAt)
-                        if !snapshot.errors.isEmpty {
-                            DisclosureGroup("Feed notices (\(snapshot.errors.count))") {
-                                ForEach(snapshot.errors, id: \.self) { message in
-                                    Text(message).frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                            }
-                            .font(.footnote).foregroundStyle(.secondary).alpineCard()
+                        if let nwac = snapshot.nwac {
+                            avalancheCard(nwac)
                         }
+                        if let snotel = snapshot.snotel {
+                            snotelCard(snotel, label: snapshot.snotelLabel)
+                        }
+                        if let wsdot = snapshot.wsdot {
+                            roadCard(wsdot, label: snapshot.wsdotLabel)
+                        }
+                        camerasSection(resortCams: store.selectedResort.webcams, passCams: snapshot.wsdot?.cameras ?? [])
+                    } else if store.isLoadingMorningCheck {
+                        ProgressView("Checking \(store.selectedResort.name)…")
+                            .padding(.top, 48)
                     } else {
-                        ProgressView("Checking Stevens Pass…").padding(.top, 80)
+                        ContentUnavailableView(
+                            "Morning Check",
+                            systemImage: "snowflake",
+                            description: Text("Pull down to load live weather, lifts, and webcams for \(store.selectedResort.name).")
+                        )
                     }
                 }
                 .padding()
             }
             .background(Alpine.background.ignoresSafeArea())
             .navigationTitle("Morning Check")
-            .navigationBarTitleDisplayMode(.inline)
-            .refreshable { await store.refreshMorningCheck() }
-            .task {
-                if store.morningCheck == nil || store.isDemo { await store.refreshMorningCheck() }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showingResortPicker = true
+                    } label: {
+                        Label("Resort", systemImage: "mountain.2.fill")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await store.refreshMorningCheck() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
+            }
+            .refreshable {
+                await store.refreshMorningCheck()
+            }
+            .task(id: store.selectedResort.id) {
+                if store.morningCheck?.resortID != store.selectedResort.id {
+                    await store.refreshMorningCheck()
+                }
+            }
+            .sheet(isPresented: $showingResortPicker) {
+                ResortPickerSheet()
+            }
+            .sheet(isPresented: $showingLiftSheet) {
+                LiftStatusSheet()
             }
         }
         .fontDesign(.rounded)
     }
 
-    private func snow(_ snapshot: MorningCheckSnapshot) -> some View {
-        let station = snapshot.snotel
-        let forecast = snapshot.nws
-        let temp = forecast?.currentTempF ?? station?.tempF
+    // MARK: - Resort Header
+
+    private var resortBanner: some View {
+        Button {
+            showingResortPicker = true
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.selectedResort.name)
+                        .font(.title3.bold())
+                        .foregroundStyle(.primary)
+                    Text("\(store.selectedResort.region) · \(store.selectedResort.baseElevationFeet.formatted())–\(store.selectedResort.summitElevationFeet.formatted()) ft")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                Spacer()
+                Label("Switch", systemImage: "chevron.up.chevron.down")
+                    .font(.caption.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(.thinMaterial, in: Capsule())
+            }
+            .alpineCard(padding: 14)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Universal Weather Card (Open-Meteo + US NWS)
+
+    private func weatherHero(_ snapshot: MorningCheckSnapshot) -> some View {
+        let meteo = snapshot.openMeteo
+        let nws = snapshot.nws
+        let temp = nws?.currentTempF ?? meteo?.currentTempF
+        let wind = nws?.windSpeedMPH ?? meteo?.windSpeedMPH
+        let snow24 = nws?.snowfallNext24hInches ?? meteo?.snowfallNext24hInches ?? 0
+        let snowExtended = nws?.snowfallNext48hInches ?? meteo?.snowfallNext72hInches ?? 0
+        let snowExtLabel = nws != nil ? "48h Snow" : "72h Snow"
+        let freezeFt = nws?.snowLevelFeet ?? meteo?.freezingLevelFeet
+        let sourceLabel = nws != nil ? "Open-Meteo + NWS" : "Open-Meteo"
+
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("SNOTEL #791", systemImage: "snowflake")
+                Label(meteo?.weatherSummary ?? "Mountain Forecast", systemImage: "cloud.snow.fill")
+                    .font(.subheadline.bold())
                 Spacer()
-                Text(station?.latestDate ?? "Unavailable")
+                Text(sourceLabel)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.75))
             }
-            .font(.caption.bold()).foregroundStyle(Alpine.ice)
-            HStack(alignment: .bottom) {
-                AlpineMetric(title: "Snow depth", value: inches(station?.snowDepthInches), size: 50)
-                AlpineMetric(title: "24h change", value: station?.snowDepth24hDeltaInches.map {
-                    String(format: "%+.0f″", $0)
-                } ?? "—", size: 50)
+
+            HStack(alignment: .firstTextBaseline) {
+                Text(temp.map { "\(Int($0.rounded()))°F" } ?? "—")
+                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("\(Alpine.number(snow24, digits: 1))\"")
+                        .font(.title2.bold())
+                        .monospacedDigit()
+                    Text("Next 24h snow")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.78))
+                }
             }
-            HStack(spacing: 20) {
-                Label(temp.map { Alpine.number($0) + "°F" } ?? "—", systemImage: "thermometer.medium")
-                Label(forecast?.windSpeedMPH.map { Alpine.number($0) + " mph" } ?? "—", systemImage: "wind")
-            }
-            .font(.headline).monospacedDigit()
-            Divider().overlay(.white.opacity(0.25))
-            Text(forecast == nil ? "NWS forecast unavailable" : "NWS · Snow forecast")
-                .foregroundStyle(Alpine.ice).font(.caption.bold())
-            HStack(alignment: .top, spacing: 8) {
-                AlpineMetric(title: "Next 24h", value: inches(forecast?.snowfallNext24hInches), size: 23)
-                AlpineMetric(title: "Next 48h", value: inches(forecast?.snowfallNext48hInches), size: 23)
-                AlpineMetric(title: "Snow level", value: forecast?.snowLevelFeet.map { Alpine.number($0) } ?? "—",
-                             unit: "ft", size: 23)
+
+            HStack {
+                weatherMini(snowExtLabel, "\(Alpine.number(snowExtended, digits: 1))\"")
+                Spacer()
+                weatherMini("Wind", wind.map { "\(Int($0.rounded())) mph" } ?? "—")
+                Spacer()
+                weatherMini("Snow Level", freezeFt.map { "\(Int($0.rounded()).formatted()) ft" } ?? "—")
             }
         }
         .alpineHero()
     }
 
-    private func inches(_ number: Double?) -> String {
-        guard let number else { return "—" }
-        return number.formatted(.number.precision(.fractionLength(0...1))) + "″"
+    private func weatherMini(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2).foregroundStyle(.white.opacity(0.72))
+            Text(value).font(.subheadline.bold()).monospacedDigit()
+        }
     }
 
-    private func avalanche(_ report: NWACForecast) -> some View {
-        Link(destination: report.webURL) {
-            VStack(alignment: .leading, spacing: 12) {
+    // MARK: - Live Lift Status Summary
+
+    private func liftSummaryCard(_ snap: LiftStatusSnapshot) -> some View {
+        Button {
+            showingLiftSheet = true
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Label("NWAC · Avalanche danger", systemImage: "exclamationmark.triangle.fill")
+                    Label("Live Lifts · \(snap.source)", systemImage: "cablecar.fill")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
                     Spacer()
-                    Image(systemName: "arrow.up.right")
+                    Image(systemName: "chevron.right")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
                 }
-                .font(.headline)
-                HStack(alignment: .top, spacing: 6) {
-                    danger("Above treeline", report.upperDanger)
-                    danger("Near treeline", report.middleDanger)
-                    danger("Below treeline", report.lowerDanger)
+                HStack(spacing: 14) {
+                    liftPill("\(snap.openCount) Open", color: .green)
+                    if snap.holdCount > 0 { liftPill("\(snap.holdCount) Hold", color: .orange) }
+                    liftPill("\(snap.closedCount) Closed", color: .red)
+                    Spacer()
                 }
-                Text(report.bottomLine).font(.subheadline).multilineTextAlignment(.leading)
             }
             .alpineCard()
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Opens the full NWAC forecast for \(report.zoneName)")
+    }
+
+    private func liftPill(_ text: String, color: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(text).font(.caption.bold()).monospacedDigit()
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(color.opacity(0.14), in: Capsule())
+    }
+
+    // MARK: - Optional Regional Adapters (NWAC, SNOTEL, WSDOT)
+
+    private func avalancheCard(_ report: NWACForecast) -> some View {
+        Link(destination: report.webURL) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Label("Avalanche · \(report.zoneName)", systemImage: "exclamationmark.triangle.fill")
+                        .font(.headline)
+                    Spacer()
+                    Image(systemName: "arrow.up.right").font(.caption.bold()).foregroundStyle(.secondary)
+                }
+                HStack(spacing: 10) {
+                    danger("Above treeline", report.upperDanger)
+                    danger("Near treeline", report.middleDanger)
+                    danger("Below treeline", report.lowerDanger)
+                }
+                Text(report.bottomLine)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.leading)
+            }
+            .alpineCard()
+        }
+        .buttonStyle(.plain)
     }
 
     private func danger(_ band: String, _ level: AvalancheDangerLevel) -> some View {
@@ -128,59 +240,104 @@ struct MorningCheckView: View {
                 .background(color, in: Capsule())
         }
         .lineLimit(1).minimumScaleFactor(0.7)
-        .accessibilityElement(children: .combine)
     }
 
-    private func road(_ report: WSDOTPassReport?) -> some View {
+    private func snotelCard(_ report: SNOTELReport, label: String?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("US-2 · WSDOT", systemImage: "car.fill").font(.headline)
-            if let report {
-                Text(report.roadCondition).font(.subheadline.weight(.medium))
-                Divider()
-                LabeledContent("Eastbound", value: report.eastboundAdvisory)
-                LabeledContent("Westbound", value: report.westboundAdvisory)
-            } else {
-                Text("Pass report unavailable").foregroundStyle(.secondary)
+            Label(label ?? "SNOTEL \(report.stationId)", systemImage: "ruler.fill").font(.headline)
+            HStack {
+                if let depth = report.snowDepthInches {
+                    LabeledContent("Base Depth", value: "\(Int(depth.rounded()))\"")
+                }
+                if let delta = report.snowDepth24hDeltaInches {
+                    LabeledContent("24h Change", value: delta >= 0 ? "+\(Int(delta.rounded()))\"" : "\(Int(delta.rounded()))\"")
+                }
             }
+            if let swe = report.sweInches {
+                LabeledContent("Snow Water Eq.", value: "\(Alpine.number(swe, digits: 1))\"")
+            }
+        }
+        .font(.subheadline).monospacedDigit().alpineCard()
+    }
+
+    private func roadCard(_ report: WSDOTPassReport, label: String?) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(label ?? report.passName, systemImage: "car.fill").font(.headline)
+            Text(report.roadCondition).font(.subheadline.weight(.medium))
+            Divider()
+            LabeledContent("Eastbound", value: report.eastboundAdvisory)
+            LabeledContent("Westbound", value: report.westboundAdvisory)
         }
         .font(.subheadline).alpineCard()
     }
 
-    private func cameras(_ available: [WSDOTCamera]) -> some View {
-        let east = available.first {
-            $0.title.localizedCaseInsensitiveContains("Summit") && $0.title.localizedCaseInsensitiveContains("East")
-        }
-        let west = available.first { $0.title.localizedCaseInsensitiveContains("Ski Lodge") }
-            ?? available.first { $0.title.localizedCaseInsensitiveContains("West Lodge") }
-        return VStack(alignment: .leading, spacing: 12) {
-            Label("Pass cameras", systemImage: "video.fill").font(.headline)
-            camera("East Summit", east)
-            camera("West Ski Lodge", west)
-            ForEach(available.filter { $0.id != east?.id && $0.id != west?.id }) { other in
-                camera(other.title, other)
-            }
-        }
-    }
+    // MARK: - Resort Webcams + Regional Pass Cameras
 
-    private func camera(_ title: String, _ camera: WSDOTCamera?) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.subheadline.bold())
-            if let camera {
-                Link(destination: camera.imageURL) {
-                    AsyncImage(url: camera.imageURL) { phase in
-                        switch phase {
-                        case .success(let image): image.resizable().scaledToFit()
-                        case .failure: Label("Preview unavailable · Open camera", systemImage: "arrow.up.right")
-                        default: ProgressView().frame(height: 110)
+    private func camerasSection(resortCams: [ResortWebcam], passCams: [WSDOTCamera]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !resortCams.isEmpty {
+                Label("\(store.selectedResort.name) Webcams", systemImage: "video.fill")
+                    .font(.headline)
+                    .padding(.horizontal, 4)
+
+                ForEach(resortCams) { cam in
+                    Link(destination: cam.pageURL) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(cam.title).font(.subheadline.bold()).foregroundStyle(.primary)
+                                    Text(cam.source).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Label("Open", systemImage: "arrow.up.right")
+                                    .font(.caption.bold())
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Alpine.lift.opacity(0.14), in: Capsule())
+                            }
+                            if let imgURL = cam.imageURL {
+                                AsyncImage(url: imgURL) { phase in
+                                    switch phase {
+                                    case .success(let image): image.resizable().scaledToFit()
+                                    case .failure: EmptyView()
+                                    default: ProgressView().frame(height: 90)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                            }
+                        }
+                        .alpineCard(padding: 14)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            if !passCams.isEmpty {
+                Label("Regional Pass Cameras", systemImage: "road.lanes")
+                    .font(.headline)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 4)
+
+                ForEach(passCams) { cam in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(cam.title).font(.subheadline.bold())
+                        Link(destination: cam.imageURL) {
+                            AsyncImage(url: cam.imageURL) { phase in
+                                switch phase {
+                                case .success(let image): image.resizable().scaledToFit()
+                                case .failure: Label("Preview unavailable · Open camera", systemImage: "arrow.up.right")
+                                default: ProgressView().frame(height: 110)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
                         }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .font(.footnote)
+                    .alpineCard(padding: 12)
                 }
-            } else {
-                Text("Camera unavailable").foregroundStyle(.secondary)
             }
         }
-        .font(.footnote).alpineCard(padding: 12)
     }
 }
