@@ -67,6 +67,24 @@ public struct NWSForecast: Codable, Equatable, Sendable {
     public var snowLevelFeet: Double?
     public var precipChancePercent: Double?
     public var fetchedAt: Date
+
+    public init(
+        currentTempF: Double?,
+        windSpeedMPH: Double?,
+        snowfallNext24hInches: Double,
+        snowfallNext48hInches: Double,
+        snowLevelFeet: Double?,
+        precipChancePercent: Double?,
+        fetchedAt: Date
+    ) {
+        self.currentTempF = currentTempF
+        self.windSpeedMPH = windSpeedMPH
+        self.snowfallNext24hInches = snowfallNext24hInches
+        self.snowfallNext48hInches = snowfallNext48hInches
+        self.snowLevelFeet = snowLevelFeet
+        self.precipChancePercent = precipChancePercent
+        self.fetchedAt = fetchedAt
+    }
 }
 
 public struct SNOTELReport: Codable, Equatable, Sendable {
@@ -77,6 +95,24 @@ public struct SNOTELReport: Codable, Equatable, Sendable {
     public var sweInches: Double?
     public var tempF: Double?
     public var seasonPrecipInches: Double?
+
+    public init(
+        stationId: String,
+        latestDate: String,
+        snowDepthInches: Double?,
+        snowDepth24hDeltaInches: Double?,
+        sweInches: Double?,
+        tempF: Double?,
+        seasonPrecipInches: Double?
+    ) {
+        self.stationId = stationId
+        self.latestDate = latestDate
+        self.snowDepthInches = snowDepthInches
+        self.snowDepth24hDeltaInches = snowDepth24hDeltaInches
+        self.sweInches = sweInches
+        self.tempF = tempF
+        self.seasonPrecipInches = seasonPrecipInches
+    }
 }
 
 public enum AvalancheDangerLevel: Int, Codable, Equatable, Sendable {
@@ -107,6 +143,24 @@ public struct NWACForecast: Codable, Equatable, Sendable {
     public var bottomLine: String
     public var publishedAt: String?
     public var webURL: URL
+
+    public init(
+        zoneName: String,
+        upperDanger: AvalancheDangerLevel,
+        middleDanger: AvalancheDangerLevel,
+        lowerDanger: AvalancheDangerLevel,
+        bottomLine: String,
+        publishedAt: String?,
+        webURL: URL
+    ) {
+        self.zoneName = zoneName
+        self.upperDanger = upperDanger
+        self.middleDanger = middleDanger
+        self.lowerDanger = lowerDanger
+        self.bottomLine = bottomLine
+        self.publishedAt = publishedAt
+        self.webURL = webURL
+    }
 
     public var maxDanger: AvalancheDangerLevel {
         AvalancheDangerLevel(rawValue: max(upperDanger.rawValue, max(middleDanger.rawValue, lowerDanger.rawValue))) ?? .unknown
@@ -144,6 +198,24 @@ public struct WSDOTPassReport: Codable, Equatable, Sendable {
     public var eastboundAdvisory: String
     public var westboundAdvisory: String
     public var cameras: [WSDOTCamera]
+
+    public init(
+        passName: String,
+        elevationFeet: Int,
+        weather: String,
+        roadCondition: String,
+        eastboundAdvisory: String,
+        westboundAdvisory: String,
+        cameras: [WSDOTCamera]
+    ) {
+        self.passName = passName
+        self.elevationFeet = elevationFeet
+        self.weather = weather
+        self.roadCondition = roadCondition
+        self.eastboundAdvisory = eastboundAdvisory
+        self.westboundAdvisory = westboundAdvisory
+        self.cameras = cameras
+    }
 }
 
 public struct MorningCheckSnapshot: Codable, Equatable, Sendable {

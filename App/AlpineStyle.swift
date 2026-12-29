@@ -124,3 +124,35 @@ struct AlpineMetric: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+extension SkiDifficulty {
+    var trailColor: Color {
+        switch self {
+        case .novice, .easy: .green
+        case .intermediate: .blue
+        case .advanced, .expert: Color(uiColor: .label)
+        case .freeride: .orange
+        case .lift: Alpine.lift
+        case .unknown: .secondary
+        }
+    }
+}
+
+struct DifficultyMark: View {
+    let difficulty: SkiDifficulty
+
+    var body: some View {
+        HStack(spacing: -2) {
+            switch difficulty {
+            case .novice, .easy: Image(systemName: "circle.fill")
+            case .intermediate: Image(systemName: "square.fill")
+            default:
+                Image(systemName: "diamond.fill")
+                if difficulty == .expert { Image(systemName: "diamond.fill") }
+            }
+        }
+        .font(.system(size: 11)).foregroundStyle(difficulty.trailColor)
+        .background(.white, in: RoundedRectangle(cornerRadius: 3))
+        .accessibilityLabel(difficulty.displayLabel)
+    }
+}

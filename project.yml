@@ -25,11 +25,13 @@ targets:
     dependencies:
       - package: Whiteout
         product: SkiTrackerKit
+      - target: WhiteoutWidgets
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.whiteout
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
@@ -37,11 +39,35 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Whiteout
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIBackgroundModes: location
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Whiteout records duty-cycled GPS during your ski day to detect lifts, runs, vertical, and speed.
         INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: Whiteout records your ski day in the background while your iPhone stays in your warm inside pocket.
         INFOPLIST_KEY_NSMotionUsageDescription: Whiteout uses the barometer to detect lifts and runs accurately without draining GPS battery.
         INFOPLIST_KEY_NSHealthShareUsageDescription: Whiteout reads workout stats to display your ski day summary.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Whiteout saves your downhill skiing workouts and snow-sports distance to Apple Health.
+
+  WhiteoutWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Widgets
+    dependencies:
+      - package: Whiteout
+        product: SkiTrackerKit
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Whiteout Live Activity
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.whiteout.widgets
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
 
   WhiteoutWatch:
     type: application
@@ -66,8 +92,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.whiteout.watchkitapp
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
