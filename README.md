@@ -9,6 +9,11 @@ Whiteout is a native ski-day tracker for iPhone (iOS 17+) with an optional Apple
   <img src="docs/screenshots/day_summary.png" width="22%" alt="Day Summary with runs, vertical, distance, and a lift/run timeline">
 </p>
 
+## Repository
+
+- Canonical repository: Cursor Origin, https://cursor.com/codebase/jt-repp/whiteout (clone: https://origin.cursor.com/jt-repp/whiteout.git).
+- GitHub, https://github.com/jtrepp/whiteout, is a mirror kept for public visibility. Push changes to Origin, not to GitHub.
+
 ## Features
 
 - **Multi-resort picker + GPS auto-detect.** Built-in catalog of 26 North American and international ski resorts with one-tap GPS auto-detection and on-device OpenStreetMap / OpenSkiMap GeoJSON caching via Overpass (plus bundled offline Stevens Pass map).
